@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Slam Book · Admin</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Karla:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--cover:#1f3a8a;--paper:#fbfdff;--rule:#c3d8ef;--ink:#243044;--muted:#6c7a90;--margin:#e0525e;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:#e9f0fa;color:var(--ink);font-family:'Karla',system-ui,sans-serif}
+header{background:var(--cover);color:#fff;padding:16px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+header h1{font-family:'Caveat',cursive;font-size:2rem;margin:0;line-height:1}
+.wrap{max-width:620px;margin:0 auto;padding:18px 14px 50px}
+.box{background:var(--paper);border-radius:12px;padding:18px;box-shadow:0 4px 14px rgba(31,58,138,.15)}
+input{width:100%;font:inherit;padding:12px;border:2px solid var(--rule);border-radius:8px;margin:6px 0 12px;background:#fff;color:var(--ink)}
+button{font:inherit;font-weight:700;border:0;border-radius:8px;padding:10px 16px;cursor:pointer;background:var(--cover);color:#fff}
+button.ghost{background:#fff;color:var(--cover);border:2px solid var(--cover)}
+.bar{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap}
+.count{font-family:'Caveat',cursive;font-size:1.8rem;font-weight:700}
+.entry{background:var(--paper);border-left:5px solid var(--margin);border-radius:8px;padding:14px 16px;margin-bottom:14px;box-shadow:0 2px 8px rgba(31,58,138,.12);position:relative}
+.entry h2{font-family:'Caveat',cursive;font-size:1.8rem;margin:0;line-height:1.1}
+.meta{color:var(--muted);font-size:.85rem;margin:2px 0 8px}
+.entry b{font-size:.85rem;color:var(--muted)}
+.entry p{margin:2px 0 8px;white-space:pre-wrap;overflow-wrap:anywhere}
+.del{position:absolute;top:10px;right:10px;padding:4px 10px;background:#fff;color:var(--margin);border:1.5px solid var(--margin);font-size:.8rem}
+.err{color:var(--margin);min-height:1.2em;margin:0}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<header><h1>Abisek’s Slam Book</h1><button class="ghost" id="out" hidden>Log out</button></header>
+<div class="wrap">
+  <div class="box" id="login">
+    <label for="em">Email</label><input id="em" type="email" autocomplete="username">
+    <label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password">
+    <button id="in">Log in</button>
+    <p class="err" id="err" role="alert"></p>
+  </div>
+  <div id="panel" class="hidden">
+    <div class="bar"><span class="count" id="count"></span><button class="ghost" id="csv">Download CSV</button></div>
+    <div id="list"></div>
+  </div>
+</div>
+<script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import {getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import {getFirestore,collection,query,orderBy,getDocs,deleteDoc,doc} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import {firebaseConfig} from './firebase-config.js';
+
+const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app);
+const $=id=>document.getElementById(id);
+let rows=[];
+
+$('in').onclick=async()=>{
+  $('err').textContent='';
+  try{await signInWithEmailAndPassword(auth,$('em').value.trim(),$('pw').value);}
+  catch(e){$('err').textContent='Wrong email or password.';}
+};
+$('out').onclick=()=>signOut(auth);
+
+onAuthStateChanged(auth,async u=>{
+  $('login').classList.toggle('hidden',!!u);
+  $('panel').classList.toggle('hidden',!u);
+  $('out').hidden=!u;
+  if(u) load();
+});
+
+function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e;}
+
+async function load(){
+  $('list').textContent='Loading…';
+  try{
+    const snap=await getDocs(query(collection(db,'entries'),orderBy('ts','desc')));
+    rows=snap.docs.map(d=>({id:d.id,...d.data()}));
+    render();
+  }catch(e){
+    $('list').textContent='Could not load. Make sure you put your own user ID in the Firestore rules.';
+  }
+}
+
+function render(){
+  $('count').textContent=rows.length+(rows.length===1?' entry':' entries');
+  const list=$('list');list.textContent='';
+  if(!rows.length){list.appendChild(el('p',null,'Nothing yet. Share the link!'));return;}
+  rows.forEach(r=>{
+    const c=el('div','entry');
+    c.appendChild(el('h2',null,(r.vibe?r.vibe+' ':'')+r.name));
+    const d=r.ts&&r.ts.toDate?r.ts.toDate().toLocaleString():'';
+    c.appendChild(el('div','meta',[r.nick&&('Calls you '+r.nick),r.word&&('Word: '+r.word),d].filter(Boolean).join(' · ')));
+    if(r.likely){c.appendChild(el('b',null,'Most likely to'));c.appendChild(el('p',null,r.likely));}
+    if(r.memory){c.appendChild(el('b',null,'Best memory'));c.appendChild(el('p',null,r.memory));}
+    c.appendChild(el('b',null,'Message'));c.appendChild(el('p',null,r.note));
+    const b=el('button','del','Delete');
+    b.onclick=async()=>{if(confirm('Delete this entry?')){await deleteDoc(doc(db,'entries',r.id));rows=rows.filter(x=>x.id!==r.id);render();}};
+    c.appendChild(b);list.appendChild(c);
+  });
+}
+
+$('csv').onclick=()=>{
+  const q=s=>'"'+String(s||'').replace(/"/g,'""')+'"';
+  const lines=[['Name','Nickname','Word','Most likely to','Memory','Message','Vibe','Time'].join(',')]
+    .concat(rows.map(r=>[r.name,r.nick,r.word,r.likely,r.memory,r.note,r.vibe,r.ts&&r.ts.toDate?r.ts.toDate().toISOString():''].map(q).join(',')));
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['\ufeff'+lines.join('\n')],{type:'text/csv'}));
+  a.download='slam-book.csv';a.click();
+};
+</script>
+</body>
+</html>
