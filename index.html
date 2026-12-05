@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Abisek’s Slam Book</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e0a1f">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=Caveat:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0e0a1f;--pink:#ff5d8f;--orange:#ff9a3c;--violet:#7c5cff;--teal:#29d3c5;--text:#fff;--soft:rgba(255,255,255,.68);color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:'Bricolage Grotesque',system-ui,sans-serif}
+body{min-height:100dvh;overflow-x:hidden;position:relative}
+.aurora{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+.aurora i{position:absolute;width:75vmax;height:75vmax;border-radius:50%;filter:blur(70px);opacity:.55;animation:drift 18s ease-in-out infinite alternate}
+.aurora i:nth-child(1){background:var(--pink);top:-30vmax;left:-25vmax}
+.aurora i:nth-child(2){background:var(--violet);bottom:-35vmax;right:-30vmax;animation-delay:-6s}
+.aurora i:nth-child(3){background:var(--orange);width:45vmax;height:45vmax;bottom:5vmax;left:-25vmax;opacity:.35;animation-delay:-11s}
+.aurora i:nth-child(4){background:var(--teal);width:35vmax;height:35vmax;top:10vmax;right:-20vmax;opacity:.28;animation-delay:-3s}
+@keyframes drift{to{transform:translate(8vmax,6vmax) scale(1.15)}}
+@media (prefers-reduced-motion:reduce){.aurora i{animation:none}}
+main{position:relative;z-index:1;min-height:100dvh;display:flex;flex-direction:column;justify-content:center;max-width:480px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16px max(18px,env(safe-area-inset-bottom))}
+.hi{font-family:'Caveat',cursive;font-size:1.7rem;color:var(--orange);margin:0 0 0 4px;line-height:1}
+h1{font-size:clamp(2.3rem,11vw,3.1rem);font-weight:800;letter-spacing:-.03em;line-height:1;margin:4px 4px 8px}
+.sub{color:var(--soft);margin:0 4px 16px;font-size:1rem;line-height:1.35}
+.card{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.2);border-radius:28px;padding:16px;backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.row{display:flex;gap:10px}
+.row .f:first-child{flex:1.35}.row .f:last-child{flex:1}
+.f{display:block;position:relative;margin-bottom:10px}
+.f span{position:absolute;left:14px;top:9px;font-size:.72rem;font-weight:700;color:var(--soft);pointer-events:none}
+input,textarea{width:100%;display:block;font:inherit;font-size:1rem;color:var(--text);background:rgba(8,5,22,.38);border:1.5px solid rgba(255,255,255,.14);border-radius:16px;padding:27px 14px 9px;outline:none;resize:none;transition:border-color .2s,background .2s}
+input::placeholder,textarea::placeholder{color:rgba(255,255,255,.28)}
+input:focus,textarea:focus{border-color:var(--pink);background:rgba(8,5,22,.55)}
+.send{width:100%;font:inherit;font-weight:800;font-size:1.1rem;color:#fff;border:0;border-radius:18px;padding:16px;margin-top:4px;cursor:pointer;background:linear-gradient(100deg,var(--pink),var(--orange));box-shadow:0 10px 28px rgba(255,93,143,.45);transition:transform .15s}
+.send:active{transform:scale(.97)}
+.send:disabled{opacity:.6}
+.status{min-height:1.2em;margin:10px 4px 0;font-size:.9rem;color:#ffb3c8;text-align:center}
+.lock{text-align:center;color:var(--soft);font-size:.8rem;margin:10px 0 0}
+.hp{position:absolute;left:-9999px;opacity:0}
+.done{display:none;text-align:center;padding:26px 8px}
+.done .tick{width:78px;height:78px;border-radius:50%;margin:0 auto 14px;display:grid;place-items:center;font-size:2.4rem;background:linear-gradient(135deg,var(--teal),var(--violet));box-shadow:0 10px 30px rgba(41,211,197,.4);animation:pop .5s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{from{transform:scale(0)}}
+.done h2{font-size:2rem;font-weight:800;margin:0 0 6px;letter-spacing:-.02em}
+.done p{color:var(--soft);margin:0;line-height:1.4}
+canvas{position:fixed;inset:0;z-index:5;pointer-events:none}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="aurora"><i></i><i></i><i></i><i></i></div>
+<canvas id="fx"></canvas>
+<main>
+  <p class="hi">college is done 🎓</p>
+  <h1>Abisek’s<br>Slam Book</h1>
+  <p class="sub">Write anything for me, good or bad. Be honest.</p>
+
+  <div class="card">
+    <div id="formArea">
+      <div class="row">
+        <label class="f"><span>Your name</span><input id="name" maxlength="60" autocomplete="off" placeholder="Who’s this?"></label>
+        <label class="f"><span>One word for me</span><input id="word" maxlength="30" autocomplete="off" placeholder="e.g. legend"></label>
+      </div>
+      <label class="f"><span>Best memory with me</span><textarea id="memory" rows="2" maxlength="600" placeholder="That one time…"></textarea></label>
+      <label class="f"><span>Good, bad, anything about me</span><textarea id="note" rows="4" maxlength="1500" placeholder="Say it. I can take it 😄"></textarea></label>
+      <input class="hp" id="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <button class="send" id="send">Send it to Abisek</button>
+      <p class="status" id="status" role="status"></p>
+    </div>
+    <div class="done" id="done">
+      <div class="tick">✓</div>
+      <h2>Thank you!</h2>
+      <p>Your note is in my slam book. Only I can read it. 💙</p>
+    </div>
+  </div>
+  <p class="lock">🔒 Private. Only Abisek can see what you write.</p>
+</main>
+
+<script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import {getFirestore,collection,addDoc,serverTimestamp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import {firebaseConfig} from './firebase-config.js';
+
+const db=getFirestore(initializeApp(firebaseConfig));
+const $=id=>document.getElementById(id);
+
+function confetti(){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const c=$('fx'),x=c.getContext('2d');c.width=innerWidth;c.height=innerHeight;
+  const cols=['#ff5d8f','#ff9a3c','#7c5cff','#29d3c5','#ffffff'];
+  const ps=Array.from({length:110},()=>({x:innerWidth/2,y:innerHeight*.55,vx:(Math.random()-.5)*14,vy:-Math.random()*14-4,s:Math.random()*7+4,r:Math.random()*6,c:cols[Math.random()*5|0]}));
+  let t=0;(function f(){x.clearRect(0,0,c.width,c.height);ps.forEach(p=>{p.vy+=.35;p.x+=p.vx;p.y+=p.vy;p.r+=.2;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.s/2,-p.s/2,p.s,p.s*.6);x.restore();});
+  if(++t<130)requestAnimationFrame(f);else x.clearRect(0,0,c.width,c.height);})();
+}
+function finish(){$('formArea').style.display='none';$('done').style.display='block';confetti();}
+
+$('send').onclick=async()=>{
+  const name=$('name').value.trim(), note=$('note').value.trim();
+  if(!name||!note){$('status').textContent='Please add your name and a message.';return;}
+  if($('website').value){finish();return;}
+  $('send').disabled=true;$('status').textContent='Sending…';
+  try{
+    await addDoc(collection(db,'entries'),{name,note,word:$('word').value.trim(),memory:$('memory').value.trim(),ts:serverTimestamp()});
+    finish();
+  }catch(e){
+    $('status').textContent='Could not send. Check your internet and try again.';
+    $('send').disabled=false;
+  }
+};
+</script>
+</body>
+</html>
